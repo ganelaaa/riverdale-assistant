@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riverdale Park Code Assistant</title>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<style>
+/* Layout: fixed civic sidebar + one chat column; code citations set in mono like a printed code book */
+:root{
+  --ground:#F2F4F5; --paper:#FFFFFF; --ink:#15202A; --muted:#566370; --line:#D7DDE2; --soft:#E8ECEF;
+  --accent:#0B6B66; --accent-ink:#FFFFFF; --accent-soft:#DDF0EE;
+  --hl:#FFE27A; --hl-ink:#15202A; --warn:#9A4A10; --warn-soft:#FBEBDD; --bad:#A3322A; --bad-soft:#F8E3E1;
+  --shadow:0 10px 30px rgba(21,32,42,.14);
+  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ground:#0E1418; --paper:#151D23; --ink:#E6ECEF; --muted:#9BA8B3; --line:#2A353E; --soft:#1F2A32;
+  --accent:#42B5AC; --accent-ink:#06201E; --accent-soft:#16312F;
+  --hl:#6A5814; --hl-ink:#FFF4C9; --warn:#E8A06A; --warn-soft:#3A2618; --bad:#F08A80; --bad-soft:#3A1E1C;
+  --shadow:0 10px 30px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ground:#0E1418; --paper:#151D23; --ink:#E6ECEF; --muted:#9BA8B3; --line:#2A353E; --soft:#1F2A32;
+  --accent:#42B5AC; --accent-ink:#06201E; --accent-soft:#16312F;
+  --hl:#6A5814; --hl-ink:#FFF4C9; --warn:#E8A06A; --warn-soft:#3A2618; --bad:#F08A80; --bad-soft:#3A1E1C;
+  --shadow:0 10px 30px rgba(0,0,0,.45); color-scheme:dark}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+mark{background:var(--hl);color:var(--hl-ink);padding:0 2px;border-radius:2px}
+.mono{font-family:var(--mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.app{display:grid;grid-template-columns:276px minmax(0,1fr);min-height:100%}
+.side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.seal{width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:13px;color:var(--accent);flex-shrink:0}
+.brand b{display:block;font-size:15px;letter-spacing:-.01em}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.navbtn{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:8px;border:0;background:none;text-align:left;cursor:pointer;color:var(--muted);font-weight:500;width:100%}
+.navbtn:hover{background:var(--soft);color:var(--ink)}
+.navbtn[aria-current="page"]{background:var(--soft);color:var(--ink);font-weight:700}
+.newbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;margin-bottom:8px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;width:100%}
+.newbtn:hover{filter:brightness(1.06)}
+.sidehead{display:flex;align-items:center;gap:8px;margin-top:20px;padding:0 8px 6px}
+.sidehead span{flex:1;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;font-weight:600;padding:4px}
+.searchfield{display:flex;align-items:center;gap:8px;min-height:36px;margin:0 4px 8px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--muted)}
+.searchfield input{flex:1;min-width:0;border:0;background:transparent;font-size:13px;color:var(--ink)}
+.searchfield input:focus{outline:none}
+.grp summary{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 8px;list-style:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary svg{transition:transform .15s}
+.grp[open] summary svg{transform:rotate(90deg)}
+.count{min-width:18px;padding:0 6px;border-radius:9px;background:var(--soft);font-size:11px;text-align:center;color:var(--ink)}
+.chatlink{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 8px 0 26px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font-size:13px;color:var(--ink)}
+.chatlink:hover{background:var(--soft)}
+.chatlink[aria-current="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+.chatlink .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatlink .w{font-size:11px;font-weight:400;color:var(--muted);flex-shrink:0}
+.flagdot{width:8px;height:8px;border-radius:50%;border:1.5px dashed var(--warn);flex-shrink:0}
+.sidefoot{margin-top:auto;padding:16px 8px 4px;font-size:11px;color:var(--muted);line-height:1.5}
+
+.topbar{display:none}
+main{min-width:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#view{flex:1;display:flex;flex-direction:column}
+.view{flex:1;width:100%;max-width:900px;margin:0 auto;padding-block:28px 0;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+.view.wide{max-width:1120px}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:26px;font-weight:800}
+h2{font-size:18px;font-weight:700}
+.lede{margin:0;color:var(--muted);max-width:62ch}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{min-height:34px;font-size:13px;padding:0 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.msg-user{align-self:flex-end;max-width:min(640px,92%);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.msg-user p{margin:0;padding:13px 17px;background:var(--ink);color:var(--paper);border-radius:16px 16px 4px 16px;white-space:pre-line}
+.meta{font-size:12px;color:var(--muted)}
+.issues{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted)}
+.issues b{color:var(--ink)}
+.issue{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:12px;border:1px solid var(--ink);color:var(--ink)}
+.issue.miss{border:1px dashed var(--muted);color:var(--muted)}
+.issues .src{margin-left:auto}
+
+.answer{display:flex;flex-direction:column;gap:14px}
+.answer-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.counter{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--line);border-radius:16px;font-size:13px;font-weight:600;background:var(--paper)}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--accent)}
+.dots i.on{background:var(--accent)}
+.legend{font-size:13px;color:var(--muted)}
+.legend summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:28px}
+
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.card.strong{border:2px solid var(--ink)}
+.card.possible{border:1.5px dashed var(--muted)}
+.badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.badge{font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:10px}
+.badge.s{background:var(--ink);color:var(--paper)}
+.badge.p{border:1.5px solid var(--ink)}
+.tag{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}
+.cite{font-family:var(--mono);font-weight:600;font-size:17px;letter-spacing:-.01em}
+.card h3{font-size:17px;font-weight:700}
+.quote{margin:0;padding:12px 14px;background:var(--ground);border-left:3px solid var(--line);border-radius:4px;font-size:14px;line-height:1.6}
+.why{margin:0;font-size:14px;color:var(--muted)}
+.why b{color:var(--ink)}
+.map{font-size:12.5px;color:var(--muted)}
+.map code{font-family:var(--mono);font-size:12px;background:var(--soft);padding:1px 6px;border-radius:4px;color:var(--ink)}
+.cardfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--soft)}
+.checkgrp{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.checkgrp>span{font-size:13px;color:var(--muted)}
+.pill{min-height:34px;padding:0 11px;border-radius:17px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.pill:hover{border-color:var(--muted);color:var(--ink)}
+.pill[aria-pressed="true"]{border-color:var(--ink);background:var(--soft);color:var(--ink);font-weight:700}
+.pill[data-v="Not sure"][aria-pressed="true"]{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.removed{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border:1px dashed var(--muted);border-radius:10px;background:var(--paper)}
+.removed .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:14px;color:var(--muted)}
+.removed .row s{flex:1 1 220px}
+.gap{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;font-size:14px}
+.note{margin:0;font-size:12.5px;color:var(--muted)}
+
+.collapsed{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left;width:100%}
+.collapsed .more{margin-left:auto;font-weight:700;color:var(--accent);font-size:14px}
+.bot{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.bot .who{font-size:12px;font-weight:700;color:var(--muted)}
+.bot>p{margin:0;font-size:16px}
+.citebox{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:8px}
+.citebox .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.citebox .hd button{border:0;background:none;padding:0;cursor:pointer;color:var(--accent);font-family:var(--mono);font-weight:600;font-size:14px;text-align:left}
+.nomatch{border:2px solid var(--ink)}
+.qmark{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:18px;flex-shrink:0}
+.thinking{display:flex;flex-direction:column;gap:10px;padding:16px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.step{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.step.done{color:var(--ink)}
+.step.now{color:var(--ink);font-weight:700}
+.ring{width:18px;height:18px;border-radius:50%;border:2px dashed var(--line);flex-shrink:0}
+.step.now .ring{border:2px solid var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.step.done .ring{border:0;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.enter{animation:rise .35s ease-out both}
+@keyframes rise{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.enter,.step.now .ring{animation:none}}
+
+.composer{position:sticky;bottom:0;margin-top:auto;padding-block:18px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--ground) 30%);display:flex;flex-direction:column;gap:8px;z-index:5}
+.bar{display:flex;align-items:flex-end;gap:10px;padding:8px 8px 8px 16px;background:var(--paper);border:2px solid var(--ink);border-radius:16px;box-shadow:var(--shadow)}
+.bar svg.lead{flex-shrink:0;margin-bottom:12px;color:var(--ink)}
+.bar textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;font-size:16px;line-height:1.45;padding:10px 0;max-height:160px}
+.bar textarea:focus{outline:none}
+.send{flex-shrink:0;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer}
+.send:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
+.chip{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:13px;color:var(--muted)}
+.chip:hover{color:var(--ink);border-color:var(--muted)}
+.warnbox{display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:10px;font-size:13.5px}
+.warnbox b{color:var(--warn)}
+.disclaimer{font-size:12px;color:var(--muted);padding:0 4px}
+
+.home{flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px;padding-block:6vh 0}
+.home h1{font-size:clamp(26px,4vw,36px)}
+.howrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.how{padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;font-size:13.5px;color:var(--muted)}
+.how b{display:block;color:var(--ink);margin-bottom:2px}
+
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.crumbs button{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;font-weight:600}
+.sec-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.doc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:26px;display:flex;flex-direction:column;gap:16px}
+.doc .cite{font-size:22px}
+.lawtext{font-size:15.5px;line-height:1.75;margin:0;max-width:68ch}
+.plain{padding:14px 16px;background:var(--ground);border-radius:8px;font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.panel.key{border:2px solid var(--ink)}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opt.sel{border:2px solid var(--ink);background:var(--ground);font-weight:700}
+.opt small{margin-left:auto;color:var(--muted);font-weight:400}
+.panel textarea,.field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);resize:vertical}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.log li{padding-left:10px;border-left:3px solid var(--line);color:var(--muted)}
+.log li:first-child{border-left-color:var(--ink);color:var(--ink)}
+.refs button{display:block;border:0;background:none;padding:4px 0;color:var(--accent);cursor:pointer;text-align:left;font-size:14px}
+
+.hist-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hist-tools .searchfield{flex:1 1 280px;margin:0;min-height:44px;background:var(--paper)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.seg button{border:0;background:none;min-height:40px;padding:0 12px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:700}
+.list{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hrow{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-top:1px solid var(--soft)}
+.hrow:first-child{border-top:0}
+.hrow .open{flex:1;min-width:0;border:0;background:none;text-align:left;cursor:pointer;padding:10px 0;display:flex;flex-direction:column;gap:3px}
+.hrow .open b{font-weight:600}
+.hrow .sub{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.iconbtn{width:40px;height:40px;border-radius:8px;border:0;background:none;cursor:pointer;color:var(--muted);display:grid;place-items:center}
+.iconbtn:hover{background:var(--soft);color:var(--ink)}
+.iconbtn[aria-pressed="true"]{color:var(--accent)}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;background:var(--bad-soft);border-top:1px solid var(--soft)}
+.confirm span{flex:1 1 220px;font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+
+.browse{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.chlist{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:70vh;overflow-y:auto}
+.chlist button{display:flex;gap:10px;width:100%;border:0;border-top:1px solid var(--soft);background:none;text-align:left;padding:11px 14px;cursor:pointer;font-size:14px;color:var(--ink)}
+.chlist button:first-child{border-top:0}
+.chlist button .n{font-family:var(--mono);color:var(--muted);width:52px;flex-shrink:0}
+.chlist button[aria-current="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+.chlist button.dim{color:var(--muted)}
+.secrow{display:flex;flex-wrap:wrap;gap:4px 14px;width:100%;border:0;border-top:1px solid var(--soft);background:none;text-align:left;padding:14px 16px;cursor:pointer;color:var(--ink)}
+.secrow:first-child{border-top:0}
+.secrow .n{font-family:var(--mono);font-weight:600;width:80px}
+.secrow .b{flex:1 1 240px;display:flex;flex-direction:column;gap:2px}
+.secrow .b span{font-size:13px;color:var(--muted)}
+.err{font-size:13px;color:var(--bad)}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 18px;background:var(--ink);color:var(--paper);border-radius:12px;box-shadow:var(--shadow);font-size:14px;z-index:50;max-width:calc(100% - 32px)}
+.toast button{border:0;background:none;color:var(--paper);font-weight:800;text-decoration:underline;cursor:pointer;min-height:36px;padding:0 8px}
+
+@media (max-width:980px){.sec-layout,.browse{grid-template-columns:minmax(0,1fr)}.howrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .app{display:block}
+  .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:40;transform:translateX(-102%);transition:transform .2s;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-left:max(12px,env(safe-area-inset-left,0px))}
+  .app.open .side{transform:none;box-shadow:var(--shadow)}
+  .scrim{position:fixed;inset:0;background:rgba(10,15,20,.4);z-index:30}
+  .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--paper);border-bottom:1px solid var(--line);padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--paper)}
+  .view{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 0}
+  .checkgrp{margin-left:0;width:100%}
+  .issues .src{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Main"></aside>
+  <main>
+    <div class="topbar">
+      <button class="iconbtn" id="menuBtn" aria-label="Open menu"><svg width="22" height="22" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="seal" aria-hidden="true">RP</div>
+      <b style="flex:1">Code Assistant</b>
+      <button class="iconbtn" id="newTop" aria-label="New search"><svg width="22" height="22" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toastHost" aria-live="polite"></div>
+<script>
+/* =====================================================================
+   Riverdale Park Code Assistant: page logic.
+   The look is the same as the prototype. The difference is that the code
+   text, the search and the answers now come from the Python server (app.py)
+   instead of being written into this page.
+   ===================================================================== */
+
+/* ===== Data loaded from the server ===== */
+let CODE = {};        // "302.5" -> {ch:"302", title, page, text, refs, rev}
+let CHAPTERS = [];    // [["302","Exterior Property Areas"], ...] used by Browse code
+let INFO = {count: 0, ai: false, model: ""};
+const chName = n => (CHAPTERS.find(c=>c[0]===n)||[n,""])[1];
+
+/* Chats are grouped in the sidebar by the kind of section they matched. */
+const TOPICS = {exterior:"Exterior property", trash:"Rubbish & garbage", pests:"Pests", structure:"Building exterior",
+  interior:"Building interior", pools:"Pools & spas", living:"Light, space & occupancy", plumbing:"Plumbing",
+  mech:"Heating & electrical", fire:"Fire safety", admin:"Administration", none:"Needs more detail"};
+const TOPIC_ORDER = ["exterior","trash","pests","structure","interior","pools","living","plumbing","mech","fire","admin","none"];
+function topicOfSection(id){
+  const sec = (CODE[id]||{}).ch || "";
+  if(sec==="302") return "exterior"; if(sec==="303") return "pools"; if(sec==="304") return "structure";
+  if(["305","306","307"].includes(sec)) return "interior"; if(sec==="308") return "trash"; if(sec==="309") return "pests";
+  const d = sec.charAt(0);
+  return {"1":"admin","2":"admin","3":"exterior","4":"living","5":"plumbing","6":"mech","7":"fire"}[d] || "none";
+}
+function topicOf(res){ return res && res.hits && res.hits.length ? topicOfSection(res.hits[0].id) : "none"; }
+
+/* ===== Talking to the server ===== */
+async function api(path, body){
+  const r = await fetch(path, body===undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error("Server error " + r.status);
+  return r.json();
+}
+let saveT;
+function saveChats(){
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>{
+    const clean = chats.map(c=>({...c, msgs:c.msgs.filter(m=>m.role!=="thinking")}));
+    api("/api/chats", clean).catch(()=>{});
+  }, 400);
+}
+function sendFeedback(c, id, check, note){
+  const first = c.msgs.find(m=>m.role==="user");
+  api("/api/feedback", {chat_id:c.id, description:first?first.text:"", section:id, check, note:note||"", flagged:c.flagged}).catch(()=>{});
+}
+
+/* ===== State ===== */
+const H=3600e3, D=24*H;
+const nid = ()=> "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const S = { view:"home", chatId:null, sec:null, histQ:"", histF:"all", navQ:"", browseCh:"302", browseQ:"", gotoErr:"", confirmDel:null, warn:null, draftHome:"" };
+let chats = [];
+function titleFrom(t){ const s=t.replace(/\s+/g," ").trim(); const first=s.split(/[.!?]/)[0]; return first.length>42 ? first.slice(0,40).trim()+"…" : first; }
+
+/* ===== Helpers ===== */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rel = t=>{ const d=Date.now()-t; if(d<60e3) return "just now"; if(d<H) return Math.round(d/60e3)+"m"; if(d<D) return Math.round(d/H)+"h"; const dd=new Date(t); return dd.toLocaleDateString(undefined,{weekday:"short"}); };
+const cur = ()=> chats.find(c=>c.id===S.chatId);
+const ICON = {
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>', clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', book:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>', star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
+  check:'<path d="M5 12l5 5 9-10"/>', doc:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>', back:'<path d="M15 5l-7 7 7 7"/>', ext:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'
+};
+const ic=(n,s=18,f="none")=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+function markIn(text, hl){ const t=esc(text); if(!hl) return t; const h=esc(hl); const i=t.indexOf(h); return i<0?t: t.slice(0,i)+"<mark>"+h+"</mark>"+t.slice(i+h.length); }
+function excerpt(text, hl){ const i=hl?text.indexOf(hl):-1; if(i<0) return text.length>240? text.slice(0,240)+"…" : text; const a=Math.max(0,i-90), b=Math.min(text.length,i+hl.length+90); return (a>0?"…":"")+text.slice(a,b)+(b<text.length?"…":""); }
+function citeText(id){ const c=CODE[id]; return `Riverdale Park Town Code Ch. 67 (Property Maintenance Code) § ${id} ${c.title} (PDF p. ${c.page})`; }
+/* The latest result card for a section in this chat (holds the highlight and plain-language text). */
+function hitFor(c, id){ let found=null; if(c) c.msgs.forEach(m=>{ if(m.role==="results") m.res.hits.forEach(h=>{ if(h.id===id) found=h; }); }); return found; }
+let toastT;
+function toast(msg, undo){
+  clearTimeout(toastT);
+  $("#toastHost").innerHTML = `<div class="toast enter" role="status"><span>${esc(msg)}</span>${undo?'<button id="undoBtn">Undo</button>':''}</div>`;
+  if(undo) $("#undoBtn").onclick=()=>{ undo(); $("#toastHost").innerHTML=""; render(); };
+  toastT=setTimeout(()=>{$("#toastHost").innerHTML="";}, 8000);
+}
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); toast("Copied to clipboard"); }catch(e){ toast("Copy isn't available here. Select the text instead."); } }
+
+/* ===== Sidebar ===== */
+function renderSide(){
+  const q=S.navQ.toLowerCase();
+  const groups={};
+  chats.filter(c=>!q || c.title.toLowerCase().includes(q) || c.msgs[0].text.toLowerCase().includes(q))
+       .sort((a,b)=>b.created-a.created).forEach(c=>{ (groups[c.topic]=groups[c.topic]||[]).push(c); });
+  const navItem=(v,icon,label)=>`<button class="navbtn" data-nav="${v}" ${S.view===v||(v==="browse"&&S.view==="section"&&S.sec&&S.sec.from==="browse")?'aria-current="page"':''}>${ic(icon)}${label}</button>`;
+  $("#side").innerHTML = `
+    <div class="brand"><div class="seal" aria-hidden="true">RP</div><div><b>Code Assistant</b><span>Town of Riverdale Park · Staff</span></div></div>
+    <button class="newbtn" data-nav="home">${ic("plus")}New search</button>
+    ${navItem("history","clock","History")}
+    ${navItem("browse","book","Browse code")}
+    <div class="sidehead"><span>Recent chats</span><button class="linkbtn" data-nav="history">See all</button></div>
+    <label class="searchfield">${ic("search",14)}<span class="sr">Search recent chats</span><input id="navQ" type="search" placeholder="Search chats" value="${esc(S.navQ)}"></label>
+    ${TOPIC_ORDER.filter(k=>groups[k]).map(k=>`<details class="grp" open><summary>${ic("chev",12)}<span style="flex:1">${TOPICS[k]}</span><span class="count">${groups[k].length}</span></summary>
+      ${groups[k].map(c=>`<button class="chatlink" data-open="${c.id}" ${S.view!=="history"&&S.chatId===c.id&&(S.view==="chat"||(S.view==="section"&&S.sec.from==="chat"))?'aria-current="true"':''}><span class="t">${esc(c.title)}</span>${c.flagged?'<span class="flagdot" title="Flagged for review"></span>':''}<span class="w">${rel(c.created)}</span></button>`).join("")}
+    </details>`).join("") || `<p class="note" style="padding:8px">${chats.length?"No chats match.":"No chats yet. Start a new search."}</p>`}
+    <div class="sidefoot">Riverdale Park Town Code Ch. 67 · Property Maintenance Code (adopted June 6, 2022) · ${INFO.count} subsections loaded.${INFO.ai?"":"<br><b>AI explanations are off</b> (no Gemini key)."}<br>Points to code sections. Code officials make the decision.</div>`;
+  const nq=$("#navQ"); nq.oninput=e=>{ S.navQ=e.target.value; const p=e.target.selectionStart; renderSide(); const n=$("#navQ"); n.focus(); n.setSelectionRange(p,p); };
+}
+
+/* ===== Views ===== */
+function viewHome(){
+  return `<div class="view"><div class="home">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">New search</span><h1>What did you observe?</h1>
+    <p class="lede">Describe it the way you'd write your field notes. You'll get the Town Code sections that may apply, with the exact wording and where to find it.</p></div>
+    <div class="howrow">
+      <div class="how"><b>1 · Describe</b>What you saw and where on the property. No names or addresses.</div>
+      <div class="how"><b>2 · Review sections</b>Each match shows the code text, why it may apply, and a quick check.</div>
+      <div class="how"><b>3 · Verify</b>Open the full section and source. A code official signs off.</div>
+    </div>
+  </div>${composer("home")}</div>`;
+}
+function composer(kind){
+  const c=cur();
+  const draft = kind==="home" ? S.draftHome : (c?c.draft:"");
+  let chips=[];
+  if(kind==="chat" && c){
+    const last=[...c.msgs].reverse().find(m=>m.role==="results");
+    const hasHits = c.msgs.some(m=>m.role==="results"&&m.res.hits.length);
+    if(hasHits) chips=["What's the penalty?","What's the notice period?","Who is responsible, owner or tenant?"];
+    if(last && last.res.issues.some(i=>!i.hit)) chips.push("Add detail: ");
+    if(!hasHits) chips=["Where on the property: ","How big or how many: ","How long it's been there: "];
+  }
+  const ph = kind==="home" ? "e.g. Back yard grass about knee high, old couch against the side fence" : "Ask a follow-up or add detail…";
+  return `<div class="composer">
+    ${S.warn?`<div class="warnbox" role="alert"><b>${esc(S.warn.title)}</b><span>${esc(S.warn.body)}</span>${S.warn.fix?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="fixPII">Remove them for me</button><button class="btn small" id="dismissWarn">I\'ll edit it</button></div>':''}</div>`:''}
+    <div class="bar">${ic("chat",22).replace('<svg','<svg class="lead"')}
+      <label for="box" class="sr">${kind==="home"?"Describe what you observed":"Ask a follow-up or add detail"}</label>
+      <textarea id="box" rows="${kind==="home"?3:1}" placeholder="${esc(ph)}">${esc(draft)}</textarea>
+      <button class="send" id="sendBtn" aria-label="Send" ${draft.trim()?"":"disabled"}>${ic("send",20)}</button>
+    </div>
+    ${chips.length?`<div class="chips">${chips.map(t=>`<button class="chip" data-chip="${esc(t)}">${esc(t.replace(/: $/,"…"))}</button>`).join("")}</div>`:''}
+    <div class="disclaimer">Reference only, not a violation decision. Always verify against the source text.</div>
+  </div>`;
+}
+function checkedStats(c, res){ const ids=res.hits.map(h=>h.id); return {n:ids.filter(id=>c.checks[id]).length, t:ids.length}; }
+function renderResults(c, m, mi){
+  const r=m.res;
+  if(!r.hits.length) return renderNoMatch(c, r);
+  const st=checkedStats(c,r);
+  const visible=r.hits.filter(h=>c.checks[h.id]!=="Doesn't apply");
+  const removed=r.hits.filter(h=>c.checks[h.id]==="Doesn't apply");
+  const head = `${visible.length} ${visible.length===1?"section":"sections"} may apply`;
+  if(m.collapsed){
+    return `<button class="collapsed" data-toggle="${mi}"><b>${head}</b><span class="meta mono">${r.hits.map(h=>"§ "+h.id).join(" · ")}</span><span class="meta">Checked ${st.n} of ${st.t}</span><span class="more">Show results ›</span></button>`;
+  }
+  const issues = r.issues.length ? `<div class="issues"><b>I picked out ${r.issues.length} ${r.issues.length===1?"issue":"issues"}</b>${r.issues.map(i=>`<span class="issue ${i.hit?"":"miss"}">${i.hit?ic("check",12):""}${esc(i.label)}${i.hit?"":" · no match"}</span>`).join("")}<span class="src">Searched Town Code Ch. 67 · ${INFO.count} subsections</span></div>` : "";
+  return `${mi===1?issues:""}<section class="answer enter" aria-label="Results">
+    <div class="answer-head"><h2 style="flex:1">${head}</h2>
+      <span class="counter"><span class="dots">${r.hits.map(h=>`<i class="${c.checks[h.id]?"on":""}"></i>`).join("")}</span>Checked ${st.n} of ${st.t}</span>
+      ${c.msgs.filter(x=>x.role==="results").length>1||mi>1?`<button class="linkbtn" data-toggle="${mi}">Hide ▴</button>`:''}</div>
+    ${r.notice?`<p class="note">${esc(r.notice)}</p>`:''}
+    <details class="legend"><summary>What do Strong and Possible mean?</summary><p style="margin:4px 0 0"><b>Strong:</b> the code's wording directly covers what you described. <b>Possible:</b> it may apply but depends on facts you'll need to check.</p></details>
+    ${visible.map(h=>card(c,h)).join("")}
+    ${removed.length?`<div class="removed"><span class="meta" style="font-weight:700;color:var(--ink)">Removed as "Doesn't apply"</span>${removed.map(h=>`<div class="row"><s>§ ${h.id} ${esc(CODE[h.id].title)}</s><button class="btn small" data-restore="${h.id}">Restore</button></div>`).join("")}</div>`:''}
+    ${r.issues.filter(i=>!i.hit).map(i=>`<div class="gap"><b>Not covered yet</b><span class="meta">"${esc(i.label)}": nothing specific found in Chapter 67.</span><div><button class="btn small" data-chip="About the ${esc(i.label)}: ">Add detail about the ${esc(i.label)}</button></div></div>`).join("")}
+  </section>`;
+}
+function card(c,h){
+  const code=CODE[h.id], v=c.checks[h.id];
+  return `<article class="card ${h.s}">
+    <div class="badges"><span class="badge ${h.s==="strong"?"s":"p"}">${h.s==="strong"?"STRONG":"POSSIBLE"}</span><span class="tag">Town Code Ch. 67</span><span class="meta">Sec. ${code.ch} ${esc(chName(code.ch))}</span></div>
+    <h3><span class="cite">§ ${h.id}</span> ${esc(code.title)}</h3>
+    <blockquote class="quote">"${markIn(code.text.length>260? excerpt(code.text, h.hl): code.text, h.hl)}"</blockquote>
+    <p class="why"><b>Why:</b> ${esc(h.why)}</p>
+    ${h.user&&h.code?`<div class="map">Your words → code's words: <code>"${esc(h.user)}"</code> → <code>"${esc(h.code)}"</code></div>`:''}
+    <div class="cardfoot">
+      <button class="btn small primary" data-sec="${h.id}">${ic("doc",16)}Open section</button>
+      <span class="meta mono">PDF p. ${code.page}</span>
+      <div class="checkgrp" role="group" aria-label="Your check for § ${h.id}"><span>Your check:</span>
+        ${["Applies","Doesn't apply","Not sure"].map(o=>`<button class="pill" data-v="${o}" data-check="${h.id}" aria-pressed="${v===o}">${v===o?ic("check",12):""}${o}</button>`).join("")}
+      </div>
+    </div>
+  </article>`;
+}
+function renderNoMatch(c,r){
+  const issues = r.issues.length ? r.issues : [{label:"your description"}];
+  const closest = (r.closest||[]).filter(x=>CODE[x.id]);
+  return `<div class="issues"><b>I picked out ${issues.length} ${issues.length>1?"issues":"issue"}</b>${issues.map(i=>`<span class="issue miss">${esc(i.label)} · no clear match</span>`).join("")}<span class="src">Searched Town Code Ch. 67 · ${INFO.count} subsections</span></div>
+  <section class="bot nomatch enter" aria-label="Answer">
+    <div style="display:flex;gap:14px;align-items:flex-start"><div class="qmark" aria-hidden="true">?</div><div style="display:flex;flex-direction:column;gap:6px"><h2>I don't know</h2><p style="margin:0;color:var(--muted)">I couldn't find code language that clearly covers this. Rather than guess, I'm not suggesting a section. Adding detail below usually helps.</p></div></div>
+    ${r.notice?`<p class="note">${esc(r.notice)}</p>`:''}
+    <div class="plain"><b style="font-size:13px">Likely reasons</b><ul style="margin:6px 0 0;padding-left:20px">
+      <li>The description may not mention what is wrong, where, or how much.</li><li>It may be covered by another Town Code chapter, county code or zoning. Only Chapter 67 (Property Maintenance) is loaded.</li></ul></div>
+    ${closest.length?`<details style="border:1.5px dashed var(--muted);border-radius:8px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700">Closest sections (low confidence, not recommended)</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;padding-top:10px;font-size:14px;color:var(--muted)">
+        ${closest.map(x=>`<div><button class="linkbtn mono" style="font-size:14px;padding:0" data-sec="${x.id}">§ ${x.id} ${esc(CODE[x.id].title)}</button><br>Closest match by meaning (similarity ${x.score}). Read it before relying on it.</div>`).join("")}</div></details>`:''}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--soft)">
+      <button class="btn small" id="flagBtn" aria-pressed="${c.flagged}">${c.flagged?"Flagged for review ✓":"Flag for review"}</button>
+      <button class="btn small" data-nav="browse">Browse chapters instead</button></div>
+  </section>`;
+}
+function renderBot(m){
+  const cites=(m.cites||[]).filter(x=>CODE[x.id]);
+  return `<section class="bot enter" aria-label="Answer" ${m.anchor?'id="lastAnswer"':''}>
+    <span class="who">Code Assistant</span><p>${esc(m.lead)}</p>
+    ${m.notice?`<p class="note">${esc(m.notice)}</p>`:''}
+    ${cites.map(x=>`<div class="citebox"><div class="hd"><button data-sec="${x.id}">§ ${x.id} ${esc(CODE[x.id].title)}</button><span class="meta">Sec. ${CODE[x.id].ch} ${esc(chName(CODE[x.id].ch))} · p. ${CODE[x.id].page}</span></div>
+      <blockquote class="quote">"${markIn(excerpt(CODE[x.id].text, x.hl), x.hl)}"</blockquote><span class="why">${esc(x.say)}</span></div>`).join("")}
+    ${cites.length?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--soft)"><button class="btn small" data-copy="${esc(cites.map(x=>citeText(x.id)).join("\n"))}">${ic("copy",14)}Copy citations</button><span class="meta">Reference only. Confirm current amounts and fees with the Town.</span></div>`:''}
+  </section>`;
+}
+function viewChat(){
+  const c=cur(); if(!c) return viewHome();
+  let html="";
+  c.msgs.forEach((m,i)=>{
+    if(m.role==="user") html+=`<div class="msg-user enter"><span class="meta">You · ${rel(m.at)}</span><p>${esc(m.text)}</p></div>`;
+    else if(m.role==="results") html+=renderResults(c,m,i);
+    else if(m.role==="bot") html+=renderBot(m);
+    else if(m.role==="thinking") html+=`<div class="thinking" role="status">${m.steps.map((s,k)=>`<div class="step ${k<m.k?"done":k===m.k?"now":""}"><span class="ring">${k<m.k?ic("check",11):""}</span>${s}</div>`).join("")}<div><button class="btn small" id="cancelBtn">Cancel</button></div></div>`;
+  });
+  return `<div class="view">${html}${composer("chat")}</div>`;
+}
+function viewSection(){
+  const sc=S.sec, id=sc.id, code=CODE[id], c=sc.from==="chat"?cur():null;
+  const hit = hitFor(c, id);
+  const list = sc.list||[]; const idx=list.indexOf(id);
+  const v = c ? c.checks[id] : null;
+  const sel = sc.sel!==undefined ? sc.sel : v;
+  const dirty = c && sel!==v;
+  const crumbs = sc.from==="chat" ? `<button data-back="chat">${ic("back",14)} Back to chat</button><span>/</span><span>${esc(c.title)}</span><span>/</span><span class="mono">§ ${id}</span>`
+    : `<button data-nav="browse">Browse code</button><span>/</span><span>Sec. ${code.ch} ${esc(chName(code.ch))}</span><span>/</span><span class="mono">§ ${id}</span>`;
+  const log = c ? (c.log[id]||[]) : [];
+  const refs = (code.refs||[]).filter(r=>CODE[r]);
+  return `<div class="view wide">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><nav class="crumbs" aria-label="Breadcrumb" style="flex:1 1 280px">${crumbs}</nav>
+      ${list.length>1?`<div style="display:flex;gap:8px;align-items:center"><span class="meta">${sc.from==="chat"?"Result":"Section"} ${idx+1} of ${list.length}</span><button class="btn small" data-step="-1" ${idx<=0?"disabled":""}>‹ Previous</button><button class="btn small" data-step="1" ${idx>=list.length-1?"disabled":""}>Next ›</button></div>`:''}</div>
+    <div class="sec-layout">
+      <article class="doc">
+        <div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Town Code Ch. 67 · Sec. ${code.ch} ${esc(chName(code.ch))}</span>
+          <h1><span class="cite">§ ${id}</span> ${esc(code.title)}</h1>
+          <span class="meta">Source: Riverdale Park Property Maintenance Code (adopted June 6, 2022), PDF p. ${code.page}${code.rev?" · Includes Town revisions":""}</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn small" data-pdf="${code.page}">${ic("doc",16)}Open source PDF</button><button class="btn small" data-pdf="online">${ic("ext",16)}View online code</button><button class="btn small" data-copy="${esc(citeText(id))}">${ic("copy",16)}Copy citation</button></div>
+        <p class="lawtext" style="white-space:pre-line">${hit&&hit.hl?markIn(code.text,hit.hl):esc(code.text)}</p>
+        ${hit&&hit.hl?'<span class="meta"><mark>Highlighted</mark> = the words that matched your description</span>':''}
+        ${hit&&hit.plain?`<div class="plain"><b style="font-size:13px">In plain language</b><p style="margin:4px 0 0">${esc(hit.plain)}</p></div>`:''}
+      </article>
+      <aside style="display:flex;flex-direction:column;gap:14px">
+        ${c?`<section class="panel key" aria-label="Your check">
+          <div><h2 style="font-size:16px">Your check</h2><span class="meta">${v?("Checked · "+esc(v)+(log.length?" (updated "+rel(log[0].at)+")":" (from results)")):"Not checked yet"}</span></div>
+          <div role="radiogroup" aria-label="Does this section apply?" style="display:flex;flex-direction:column;gap:8px"><span class="meta">Does this section apply?</span>
+          ${["Applies","Doesn't apply","Not sure"].map(o=>`<button class="opt ${sel===o?"sel":""}" role="radio" aria-checked="${sel===o}" data-opt="${o}">${o}${dirty&&o===v?"<small>previous</small>":""}</button>`).join("")}</div>
+          ${dirty&&sel==="Not sure"?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="flagChk" ${sc.flag!==false?"checked":""}> <span><b>Flag for review</b> by a code official</span></label>`:''}
+          <label for="noteBox" style="font-size:14px;font-weight:700">${dirty?(sel==="Not sure"?"Question for a code official":"Why the change?"):"Note"} <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <textarea id="noteBox" rows="3" placeholder="What made you decide?">${esc(sc.note||"")}</textarea>
+          <button class="btn primary" id="saveCheck" ${dirty?"":"disabled"}>${dirty?(sel==="Not sure"&&sc.flag!==false?"Save and flag":"Save check"):"Save check"}</button>
+          ${log.length?`<details><summary style="cursor:pointer;font-weight:700;font-size:14px">Check history (${log.length})</summary><ul class="log" style="margin-top:8px">${log.map(l=>`<li><b>${esc(l.v)}</b> · ${rel(l.at)}${l.note?`<br>"${esc(l.note)}"`:""}</li>`).join("")}</ul></details>`:''}
+          <span class="note">Your check helps measure accuracy. It isn't a violation record.</span>
+        </section>`:`<section class="panel" style="border-style:dashed"><h2 style="font-size:16px">Checking a situation?</h2><p class="note" style="font-size:14px">Your check is saved against a search. Describe what you observed to get matched sections you can check.</p><div><button class="btn primary small" data-nav="home">Start a search</button></div></section>`}
+        ${refs.length?`<section class="panel refs"><h2 style="font-size:15px">Related sections</h2>${refs.map(r=>`<button data-goto="${r}">§ ${r} ${esc(CODE[r].title)}</button>`).join("")}</section>`:''}
+      </aside>
+    </div>
+  </div>`;
+}
+function firstResults(c){ return (c.msgs.find(m=>m.role==="results")||{res:{hits:[],issues:[]}}).res; }
+function viewHistory(){
+  const q=S.histQ.toLowerCase();
+  let rows=chats.filter(c=>{
+    const txt=(c.title+" "+c.msgs.map(m=>m.text||"").join(" ")+" "+c.msgs.filter(m=>m.role==="results").map(m=>m.res.hits.map(h=>h.id).join(" ")).join(" ")).toLowerCase();
+    if(q && !txt.includes(q)) return false;
+    const hits=c.msgs.some(m=>m.role==="results"&&m.res.hits.length);
+    if(S.histF==="found"&&!hits) return false; if(S.histF==="none"&&hits) return false; if(S.histF==="flag"&&!c.flagged) return false; return true;
+  }).sort((a,b)=>(b.pinned-a.pinned)||(b.created-a.created));
+  const row=c=>{
+    const res=firstResults(c);
+    const st=checkedStats(c,res);
+    if(S.confirmDel===c.id) return `<div class="confirm"><span>Delete "${esc(c.title)}" and your checks in it?</span><button class="btn small danger" data-del="${c.id}">Delete</button><button class="btn small" data-cancel-del>Cancel</button></div>`;
+    return `<div class="hrow"><button class="open" data-open="${c.id}"><b>${esc(c.title)}</b><span class="sub">${res.hits.length?`<span class="mono">${res.hits.map(h=>"§ "+h.id).join(" · ")}</span> · Checked ${st.n} of ${st.t}`:"I don't know"} · ${TOPICS[c.topic]||TOPICS.none} · ${rel(c.created)}${c.flagged?' <span class="tag" style="border-style:dashed;color:var(--warn);border-color:var(--warn)">Flagged for review</span>':''}</span></button>
+      <button class="iconbtn" data-pin="${c.id}" aria-pressed="${c.pinned}" aria-label="${c.pinned?"Unpin":"Pin"}">${ic("star",18,c.pinned?"currentColor":"none")}</button>
+      <button class="iconbtn" data-ask-del="${c.id}" aria-label="Delete chat">${ic("trash",18)}</button></div>`;
+  };
+  return `<div class="view wide">
+    <div><span class="eyebrow">History</span><h1>Your chats</h1><p class="lede">Every search is saved here. Open one to pick up where you left off.</p></div>
+    <div class="hist-tools"><label class="searchfield">${ic("search",16)}<span class="sr">Search history</span><input id="histQ" type="search" placeholder="Search by keyword or section number" value="${esc(S.histQ)}"></label>
+      <div class="seg" role="group" aria-label="Filter">${[["all","All"],["found","Sections found"],["none","I don't know"],["flag","Flagged"]].map(([k,l])=>`<button data-hf="${k}" aria-pressed="${S.histF===k}">${l}</button>`).join("")}</div></div>
+    <div class="list">${rows.length?rows.map(row).join(""):'<div class="empty">No chats match. Try another word or clear the filter.</div>'}</div>
+    <p class="note">Chats are saved on this computer (data/chats.json). Retention period to confirm with the Town.</p>
+  </div>`;
+}
+function viewBrowse(){
+  const q=S.browseQ.trim().toLowerCase();
+  const secsIn=ch=>Object.keys(CODE).filter(k=>CODE[k].ch===ch);
+  let right;
+  if(q){
+    const found=Object.keys(CODE).filter(k=>(k+" "+CODE[k].title+" "+CODE[k].text).toLowerCase().includes(q));
+    right=`<div class="panel"><h2>${found.length} ${found.length===1?"section":"sections"} mention "${esc(S.browseQ)}"</h2>${found.length?`<div class="list" style="border:0">${found.map(k=>secRow(k)).join("")}</div>`:'<p class="note" style="font-size:14px">Nothing in Chapter 67 mentions that. Try a broader word, like "vehicle" or "rubbish".</p>'}</div>`;
+  } else {
+    const ids=secsIn(S.browseCh);
+    right=`<div class="panel"><span class="eyebrow">Town Code Ch. 67</span><h2 style="font-size:22px">Sec. ${S.browseCh} ${esc(chName(S.browseCh))}</h2>
+      ${ids.length?`<div class="list" style="margin-top:6px">${ids.map(k=>secRow(k)).join("")}</div>`:'<p class="note" style="font-size:14px">No subsections found here.</p>'}</div>`;
+  }
+  return `<div class="view wide">
+    <div><span class="eyebrow">Browse code</span><h1>Riverdale Park Property Maintenance Code</h1><p class="lede">Town Code Chapter 67. Find a section yourself, by section, keyword or number.</p></div>
+    <div class="hist-tools"><label class="searchfield">${ic("search",16)}<span class="sr">Find in the code</span><input id="browseQ" type="search" placeholder="Keyword, e.g. rodent or fence" value="${esc(S.browseQ)}"></label>
+      <form id="gotoForm" style="display:flex;gap:8px;align-items:center"><label for="gotoIn" class="sr">Go to section</label><input id="gotoIn" class="field mono" style="width:150px;min-height:44px" placeholder="§ 302.5"><button class="btn" type="submit">Go</button></form></div>
+    ${S.gotoErr?`<p class="err" role="alert">${esc(S.gotoErr)}</p>`:''}
+    <div class="browse"><nav class="chlist" aria-label="Sections">${CHAPTERS.map(([n,t])=>`<button data-ch="${n}" ${S.browseCh===n&&!q?'aria-current="true"':''}><span class="n">${n}</span><span>${esc(t)}</span></button>`).join("")}</nav>${right}</div>
+  </div>`;
+}
+function secRow(k){ const t=CODE[k].text; return `<button class="secrow" data-bsec="${k}"><span class="n">§ ${k}</span><span class="b"><b>${esc(CODE[k].title)}</b><span>${esc(t.length>140?t.slice(0,140)+"…":t)}</span></span></button>`; }
+
+/* ===== Render + events ===== */
+function render(){
+  renderSide();
+  const v = S.view==="home"?viewHome(): S.view==="chat"?viewChat(): S.view==="section"?viewSection(): S.view==="history"?viewHistory(): viewBrowse();
+  $("#view").innerHTML=v;
+  $("#app").classList.remove("open"); const sc=document.querySelector(".scrim"); if(sc) sc.remove();
+  wire();
+  saveChats();
+}
+function go(view, opts={}){ Object.assign(S,{view, warn:null}, opts); render(); if(!opts.keepScroll) window.scrollTo(0,0); }
+
+function wire(){
+  const box=$("#box");
+  if(box){
+    const send=$("#sendBtn");
+    const fit=()=>{ box.style.height="auto"; box.style.height=Math.min(box.scrollHeight,160)+"px"; };
+    fit();
+    box.oninput=()=>{ if(S.view==="home") S.draftHome=box.value; else cur().draft=box.value; send.disabled=!box.value.trim(); fit(); };
+    box.onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); if(box.value.trim()) submit(box.value); } };
+    send.onclick=()=>submit(box.value);
+  }
+  const fix=$("#fixPII"); if(fix) fix.onclick=()=>{ const t=scrub(currentDraft()); setDraft(t); S.warn=null; render(); $("#box").focus(); };
+  const dw=$("#dismissWarn"); if(dw) dw.onclick=()=>{ S.warn=null; render(); $("#box").focus(); };
+  const cb=$("#cancelBtn"); if(cb) cb.onclick=cancelThinking;
+  const fb=$("#flagBtn"); if(fb) fb.onclick=()=>{ const c=cur(); c.flagged=!c.flagged; toast(c.flagged?"Flagged for review by a code official":"Flag removed"); render(); };
+  const hq=$("#histQ"); if(hq) hq.oninput=e=>{ S.histQ=e.target.value; const p=e.target.selectionStart; render(); const n=$("#histQ"); n.focus(); n.setSelectionRange(p,p); };
+  const bq=$("#browseQ"); if(bq) bq.oninput=e=>{ S.browseQ=e.target.value; S.gotoErr=""; const p=e.target.selectionStart; render(); const n=$("#browseQ"); n.focus(); n.setSelectionRange(p,p); };
+  const gf=$("#gotoForm"); if(gf) gf.onsubmit=e=>{ e.preventDefault(); const raw=$("#gotoIn").value.replace(/[§\s]/g,""); if(CODE[raw]){ S.gotoErr=""; openSection(raw,"browse"); } else { S.gotoErr=raw?`No § ${raw} in Chapter 67. Check the number, or browse by section.`:"Type a section number, like 302.5."; render(); } };
+  const nb=$("#noteBox"); if(nb) nb.oninput=e=>{ S.sec.note=e.target.value; };
+  const fc=$("#flagChk"); if(fc) fc.onchange=e=>{ S.sec.flag=e.target.checked; render(); };
+  const sv=$("#saveCheck"); if(sv) sv.onclick=saveCheck;
+  const la=$("#lastAnswer"); if(la && S.scrollToAnswer){ S.scrollToAnswer=false; la.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"}); }
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-open]"); if(!t) return;
+  const d=t.dataset;
+  if(d.nav){ if(d.nav==="home"){ S.draftHome=""; } go(d.nav); return; }
+  if(d.open){ S.confirmDel=null; go("chat",{chatId:d.open}); return; }
+  if(d.chip!==undefined){ const c=cur(); const v=(c.draft.trim()?c.draft.trim()+" ":"")+d.chip; c.draft=v; render(); const b=$("#box"); b.focus(); b.setSelectionRange(v.length,v.length); return; }
+  if(d.check){ const c=cur(); const prev=c.checks[d.check]; c.checks[d.check]= prev===d.v?undefined:d.v; if(!c.checks[d.check]) delete c.checks[d.check];
+    (c.log[d.check]=c.log[d.check]||[]).unshift({v:c.checks[d.check]||"Cleared", at:Date.now(), note:""});
+    sendFeedback(c, d.check, c.checks[d.check]||"Cleared", "");
+    if(d.v==="Doesn't apply"&&prev!==d.v) toast(`§ ${d.check} removed from results`,()=>{ if(prev) c.checks[d.check]=prev; else delete c.checks[d.check]; c.log[d.check].shift(); sendFeedback(c, d.check, prev||"Cleared", "undo"); });
+    render(); return; }
+  if(d.restore){ const c=cur(); delete c.checks[d.restore]; sendFeedback(c, d.restore, "Cleared", "restored"); render(); return; }
+  if(d.toggle!==undefined){ const m=cur().msgs[+d.toggle]; m.collapsed=!m.collapsed; render(); return; }
+  if(d.sec){ openSection(d.sec,"chat"); return; }
+  if(d.bsec){ openSection(d.bsec,"browse"); return; }
+  if(d.goto){ openSection(d.goto, S.sec.from); return; }
+  if(d.back){ go("chat",{keepScroll:false}); return; }
+  if(d.step){ const l=S.sec.list, i=l.indexOf(S.sec.id)+(+d.step); if(l[i]) openSection(l[i], S.sec.from, l); return; }
+  if(d.opt){ S.sec.sel=d.opt; if(S.sec.flag===undefined) S.sec.flag=true; render(); return; }
+  if(d.copy){ copyText(d.copy); return; }
+  if(d.pdf){ if(d.pdf==="online") window.open("https://riverdaleparkmd.info/government/ordinance_code_sample.php","_blank"); else window.open("/pdf#page="+d.pdf,"_blank"); return; }
+  if(d.hf){ S.histF=d.hf; render(); return; }
+  if(d.pin){ const c=chats.find(x=>x.id===d.pin); c.pinned=!c.pinned; toast(c.pinned?"Pinned to the top of History":"Unpinned"); render(); return; }
+  if(d.askDel){ S.confirmDel=d.askDel; render(); return; }
+  if(d.cancelDel!==undefined){ S.confirmDel=null; render(); return; }
+  if(d.del){ const i=chats.findIndex(x=>x.id===d.del); const [gone]=chats.splice(i,1); S.confirmDel=null; if(S.chatId===gone.id) S.chatId=(chats[0]||{}).id;
+    toast("Chat deleted",()=>{ chats.splice(i,0,gone); }); render(); return; }
+  if(d.ch){ S.browseCh=d.ch; S.browseQ=""; render(); return; }
+});
+$("#menuBtn").onclick=()=>{ $("#app").classList.add("open"); const s=document.createElement("div"); s.className="scrim"; s.onclick=()=>{$("#app").classList.remove("open"); s.remove();}; document.body.appendChild(s); };
+$("#newTop").onclick=()=>{ S.draftHome=""; go("home"); };
+
+/* ===== Names and addresses are caught here, before anything leaves the browser ===== */
+function currentDraft(){ return S.view==="home"?S.draftHome:cur().draft; }
+function setDraft(t){ if(S.view==="home") S.draftHome=t; else cur().draft=t; }
+const PII_ADDR=/\b\d{1,5}\s+([A-Z][a-z]+\s){1,3}(St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Way|Pl|Place|Pkwy)\b\.?/;
+const PII_NAME=/\b(owner|tenant|neighbor|resident|Mr\.?|Mrs\.?|Ms\.?)\s+(is\s+|named\s+)?[A-Z][a-z]+(\s[A-Z][a-z]+)?/;
+function scrub(t){ return t.replace(new RegExp(PII_ADDR.source,"g"),"[address]").replace(new RegExp(PII_NAME.source,"g"),(m,a)=>a+" [name]"); }
+
+/* ===== Sending a description or a follow-up ===== */
+function chatHits(c){ const ids=[]; c.msgs.forEach(m=>{ if(m.role==="results") m.res.hits.forEach(h=>{ if(c.checks[h.id]!=="Doesn't apply" && !ids.includes(h.id)) ids.push(h.id); }); }); return ids; }
+function looksLikeQuestion(t){ return /\?\s*$/.test(t) || /^(what|who|whose|how|when|is|are|does|do|can|which|why|should|summar)/i.test(t.trim()); }
+
+function submit(raw){
+  const text=raw.trim(); if(!text) return;
+  if(PII_ADDR.test(text)||PII_NAME.test(text)){ S.warn={title:"This looks like it includes a name or address",body:"Remove personal details before searching. Describe the situation only.",fix:true}; render(); return; }
+  if(S.view==="home" && text.split(/\s+/).length<4){ S.warn={title:"Add a bit more detail",body:"Say what you saw and where on the property, e.g. \"grass about knee high in the back yard\"."}; render(); return; }
+  S.warn=null;
+  if(S.view==="home"){
+    const c={id:nid(), title:titleFrom(text), created:Date.now(), pinned:false, flagged:false, topic:"none", checks:{}, log:{}, draft:"", msgs:[{role:"user",text,at:Date.now()}]};
+    chats.unshift(c); S.chatId=c.id; S.draftHome=""; S.view="chat";
+    think(c, ()=>api("/api/search",{text}), res=>{ c.topic=topicOf(res); c.msgs.push({role:"results",res,collapsed:false}); },
+      ["Reading your description","Searching Chapter 67 by meaning","Checking citations"]);
+    return;
+  }
+  const c=cur(); c.draft=""; c.msgs.forEach(m=>{ if(m.role==="results") m.collapsed=true; });
+  c.msgs.push({role:"user",text,at:Date.now()});
+  const ids=chatHits(c);
+  if(looksLikeQuestion(text) && ids.length){
+    think(c, ()=>api("/api/ask",{question:text, ids}), ans=>{ c.msgs.push({role:"bot", lead:ans.lead, cites:ans.cites, notice:ans.notice}); },
+      ["Reading your question","Checking the code"]);
+    return;
+  }
+  // Otherwise it's extra detail: search again with the first description plus the new detail.
+  const first=c.msgs.find(m=>m.role==="user").text;
+  think(c, ()=>api("/api/search",{text: first+" "+text}), res=>{
+    const fresh=res.hits.filter(h=>!ids.includes(h.id));
+    if(fresh.length){ c.msgs.push({role:"results",res:{...res, hits:fresh},collapsed:false}); if(c.topic==="none") c.topic=topicOf(res); return; }
+    if(!ids.length) return c.msgs.push({role:"bot", lead:"Still no clear match in Chapter 67. Flag it for a code official, or add what is wrong, where, and how much.", cites:[]});
+    c.msgs.push({role:"bot", lead:"That detail doesn't change the sections that may apply, and I didn't find anything new in Chapter 67 for it. You can ask about penalties, notice periods, or who is responsible.", cites:[]});
+  }, ["Reading your detail","Searching Chapter 67 by meaning"]);
+}
+
+/* Shows the progress steps while the server works, then shows the answer. */
+let thinkT=[], thinkCtl=null;
+function think(c, work, done, steps){
+  const m={role:"thinking", steps, k:0}; c.msgs.push(m); render(); window.scrollTo({top:document.body.scrollHeight});
+  const fast=matchMedia("(prefers-reduced-motion: reduce)").matches; const dt=fast?150:520;
+  const ctl={cancelled:false, animDone:steps.length<2, finished:false, result:null, error:null}; thinkCtl=ctl;
+  const finish=()=>{
+    if(ctl.cancelled || !ctl.animDone || !ctl.finished) return;
+    const i=c.msgs.indexOf(m); if(i>=0) c.msgs.splice(i,1);
+    if(ctl.error) c.msgs.push({role:"bot", lead:"Something went wrong talking to the server. Check that app.py is still running, then try again.", cites:[], notice:String(ctl.error.message||ctl.error)});
+    else done(ctl.result);
+    S.scrollToAnswer=true; c.msgs.forEach(x=>x.anchor=false); const last=c.msgs[c.msgs.length-1]; last.anchor=true;
+    render(); const la=$("#lastAnswer")||document.querySelector(".answer:last-of-type"); if(la) la.scrollIntoView({behavior:fast?"auto":"smooth",block:"start"});
+  };
+  thinkT=steps.slice(0,-1).map((_,i)=>setTimeout(()=>{ if(ctl.cancelled) return; m.k=i+1; if(i===steps.length-2){ ctl.animDone=true; } if(S.view==="chat"&&S.chatId===c.id) render(); finish(); }, dt*(i+1)));
+  work().then(r=>{ ctl.result=r; }).catch(err=>{ ctl.error=err; }).finally(()=>{ ctl.finished=true; finish(); });
+}
+function cancelThinking(){ thinkT.forEach(clearTimeout); if(thinkCtl) thinkCtl.cancelled=true; const c=cur(); const i=c.msgs.findIndex(m=>m.role==="thinking"); if(i>=0) c.msgs.splice(i,1);
+  const u=c.msgs.pop(); c.draft=u.text; if(!c.msgs.length){ chats.splice(chats.indexOf(c),1); S.draftHome=u.text; S.view="home"; } toast("Stopped. Your text is back in the box."); render(); }
+
+function openSection(id, from, list){
+  const c=cur();
+  if(!CODE[id]) return;
+  if(!list) list = from==="chat"&&c ? chatHits(c) : Object.keys(CODE).filter(k=>CODE[k].ch===CODE[id].ch);
+  if(!list.includes(id)) list=[id];
+  go("section",{sec:{id,from,list,note:""}});
+}
+function saveCheck(){
+  const c=cur(), sc=S.sec, prev=c.checks[sc.id], prevLog=(c.log[sc.id]||[]).slice(), prevFlag=c.flagged;
+  c.checks[sc.id]=sc.sel; (c.log[sc.id]=c.log[sc.id]||[]).unshift({v:sc.sel,at:Date.now(),note:(sc.note||"").trim()});
+  if(sc.sel==="Not sure" && sc.flag!==false) c.flagged=true;
+  sendFeedback(c, sc.id, sc.sel, (sc.note||"").trim());
+  const v=sc.sel; delete sc.sel; sc.note=""; delete sc.flag;
+  toast(`Check saved · ${v}${v==="Not sure"&&c.flagged&&!prevFlag?" · Flagged for review":""}`,()=>{ if(prev) c.checks[sc.id]=prev; else delete c.checks[sc.id]; c.log[sc.id]=prevLog; c.flagged=prevFlag; sendFeedback(c, sc.id, prev||"Cleared", "undo"); });
+  render();
+}
+
+/* ===== Start: load Chapter 67 and saved chats from the server ===== */
+$("#view").innerHTML = '<div class="view"><p class="lede">Loading Chapter 67…</p></div>';
+Promise.all([api("/api/info"), api("/api/sections"), api("/api/chats")]).then(([info, sections, saved])=>{
+  INFO = info;
+  sections.forEach(s=>{
+    CODE[s.id] = {ch:s.section, title:s.title, page:s.page, text:s.text, refs:s.refs, rev:s.town_revision};
+    if(!CHAPTERS.find(c=>c[0]===s.section)) CHAPTERS.push([s.section, s.section_title]);
+  });
+  chats = saved || [];
+  render();
+}).catch(err=>{
+  $("#view").innerHTML = `<div class="view"><h1>Can't reach the server</h1><p class="lede">Make sure <b>python app.py</b> is running in the VS Code terminal, then reload this page. (${esc(err.message)})</p></div>`;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+data/chats.json
+feedback.csv
+search_log.csv
+evaluation_results.csv
+.env
+.venv/
+__pycache__/
+.DS_Store
